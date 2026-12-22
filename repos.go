@@ -11,6 +11,7 @@ type spec struct {
 	Topics      []string
 	Private     bool
 	NoIssues    bool
+	Archived    bool
 
 	// RequirePR additionally bars direct pushes to the default branch, so
 	// changes have to arrive as a squash-merged pull request.
@@ -64,7 +65,8 @@ var repos = []spec{
 		Name: "mitemiru",
 	},
 	{
-		Name: "omanixy",
+		Name:     "omanixy",
+		Archived: true,
 	},
 	{
 		Name:    "password-store",
