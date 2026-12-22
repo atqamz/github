@@ -60,6 +60,8 @@ Alerts are a separate `RepositoryVulnerabilityAlerts` resource rather than the `
 
 **Archived repos** (`brain`, `mirufm`) - GitHub rejects field writes on an archived repo, so including them would mean a permanently failing diff for no benefit. Unarchive first if either needs to come back under management.
 
+`omanixy` was archived while already managed, so its row stays, marked `Archived`, and every input of its resources is ignored: a run sends it no writes. Removing the row would delete its child resources and fail on their protection. `pulumi refresh` (or `--refresh`) reports an error on `omanixy-alerts`, because the provider cannot read alerts on an archived repo.
+
 **`allow_forking`** - not settable at all here. GitHub answers `422 Allow forks setting can only be changed on org-owned private repositories` for every personal repo, public or private. Worse, the provider reports the update as succeeding while GitHub ignores it, which leaves Pulumi state holding a value that does not exist and a phantom diff on the next refresh. Do not add the field back.
 
 **Secret scanning and push protection** - no field on `Repository` and no dedicated resource in the provider (checked in 6.14.1). Enabled by hand on the public repos:

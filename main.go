@@ -59,6 +59,15 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 
 		ArchiveOnDestroy: pulumi.Bool(true),
 	}
+	if s.Archived {
+		args.Archived = pulumi.Bool(true)
+		opts = append(opts, pulumi.IgnoreChanges([]string{
+			"name", "description", "homepageUrl", "topics", "visibility",
+			"hasIssues", "hasWiki", "hasProjects",
+			"allowMergeCommit", "allowSquashMerge", "allowRebaseMerge", "allowAutoMerge", "allowUpdateBranch",
+			"deleteBranchOnMerge", "archiveOnDestroy", "archived",
+		}))
+	}
 
 	repo, err := github.NewRepository(ctx, s.Name, args, opts...)
 	if err != nil {
@@ -70,6 +79,10 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 		alertOpts = append(alertOpts, pulumi.Import(pulumi.ID(s.Name)))
 	}
 
+	if s.Archived {
+		alertOpts = append(alertOpts, pulumi.IgnoreChanges([]string{"repository", "enabled"}))
+	}
+
 	_, err = github.NewRepositoryVulnerabilityAlerts(ctx, s.Name+"-alerts", &github.RepositoryVulnerabilityAlertsArgs{
 		Repository: repo.Name,
 		Enabled:    pulumi.Bool(true),
@@ -78,11 +91,16 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 		return err
 	}
 
+	workflowOpts := []pulumi.ResourceOption{pulumi.Parent(repo)}
+	if s.Archived {
+		workflowOpts = append(workflowOpts, pulumi.IgnoreChanges([]string{"repository", "defaultWorkflowPermissions", "canApprovePullRequestReviews"}))
+	}
+
 	_, err = github.NewWorkflowRepositoryPermissions(ctx, s.Name+"-workflow-permissions", &github.WorkflowRepositoryPermissionsArgs{
 		Repository:                   repo.Name,
 		DefaultWorkflowPermissions:   pulumi.String("read"),
 		CanApprovePullRequestReviews: pulumi.Bool(s.CanApprovePRs),
-	}, pulumi.Parent(repo))
+	}, workflowOpts...)
 	if err != nil {
 		return err
 	}
@@ -90,10 +108,15 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 	// Private repos report this as unavailable: automated security fixes need
 	// Advanced Security, which is not on a personal plan.
 	if !s.Private {
+		dependabotOpts := []pulumi.ResourceOption{pulumi.Parent(repo)}
+		if s.Archived {
+			dependabotOpts = append(dependabotOpts, pulumi.IgnoreChanges([]string{"repository", "enabled"}))
+		}
+
 		_, err = github.NewRepositoryDependabotSecurityUpdates(ctx, s.Name+"-dependabot-security-updates", &github.RepositoryDependabotSecurityUpdatesArgs{
 			Repository: repo.Name,
 			Enabled:    pulumi.Bool(!s.NoDependabotSecurityUpdates),
-		}, pulumi.Parent(repo))
+		}, dependabotOpts...)
 		if err != nil {
 			return err
 		}
@@ -113,6 +136,10 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 	rulesetOpts := []pulumi.ResourceOption{pulumi.Parent(repo)}
 	if adopt && s.RulesetID != "" {
 		rulesetOpts = append(rulesetOpts, pulumi.Import(pulumi.ID(s.Name+":"+s.RulesetID)))
+	}
+
+	if s.Archived {
+		rulesetOpts = append(rulesetOpts, pulumi.IgnoreChanges([]string{"name", "repository", "target", "enforcement", "conditions", "rules"}))
 	}
 
 	_, err = github.NewRepositoryRuleset(ctx, s.Name+"-default-branch", &github.RepositoryRulesetArgs{
