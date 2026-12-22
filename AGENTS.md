@@ -4,7 +4,7 @@ Repo-specific rules. Global rules apply unless overridden here.
 
 ## Rules
 
-- Read `README.md` first. It documents the baseline, the stack, and the five things deliberately left unmanaged (required status checks, required signatures, labels, archived repos, unmodelled rule types) - do not "fix" any of them without reading why.
+- Read `README.md` first. It documents the baseline, the stack, and, under "Deliberately not managed", what is left out on purpose - do not "fix" any of it without reading why.
 - The Pulumi project is `github-config`, not `github`. Never rename it to match the repo: project config keys land in a namespace named after the project, and `github:` is the provider's own namespace.
 - Adding or changing a repo is an edit to the `repos` table in `repos.go`, never a new resource block. A field belongs in `spec` only if it genuinely varies per repo; anything uniform goes in `apply`'s baseline in `main.go`.
 - Before commit: `nix fmt`, then `go vet ./... && go build ./...` in the devshell.
