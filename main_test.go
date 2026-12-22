@@ -2,15 +2,21 @@ package main
 
 import (
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/common/resource"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
-type recorder struct{ resources []pulumi.MockResourceArgs }
+type recorder struct {
+	mu        sync.Mutex
+	resources []pulumi.MockResourceArgs
+}
 
 func (r *recorder) NewResource(args pulumi.MockResourceArgs) (string, resource.PropertyMap, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	r.resources = append(r.resources, args)
 	return args.Name, args.Inputs, nil
 }
