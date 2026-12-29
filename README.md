@@ -29,7 +29,7 @@ Every managed repo gets:
 | --- | --- | --- |
 | `allow_rebase_merge` | false | rebase merges rewrite committer dates and break signature chains |
 | `allow_squash_merge` | true | for branches whose intermediate commits are noise |
-| `allow_merge_commit` | true | the default merge strategy |
+| `allow_merge_commit` | true | the default merge strategy, off where `SquashOnly` is set |
 | `allow_auto_merge` | true | needed by the dependabot auto-merge workflow in `atqamz/universe` |
 | `allow_update_branch` | true | lets a stale dependabot PR be brought forward without a local checkout |
 | `delete_branch_on_merge` | true | no stale branch pile-up |
@@ -42,7 +42,7 @@ Plus, as separate resources:
 - vulnerability alerts on
 - `default_workflow_permissions: read` and `can_approve_pull_request_reviews: false`, so a workflow with no `permissions:` block of its own gets read-only. `secondhand` overrides the approve flag via `CanApprovePRs`, because `release-please-action` opens pull requests and cannot work without it.
 - dependabot security updates on, except where `NoDependabotSecurityUpdates` says otherwise (`universe`; see its AGENTS.md for why its npm fetcher cannot work). Public repos only - private ones report the feature as unavailable on a personal plan.
-- a `main guard` branch ruleset on `~DEFAULT_BRANCH` with `deletion` and `non_fast_forward` blocked
+- a `main guard` branch ruleset on `~DEFAULT_BRANCH` with `deletion` and `non_fast_forward` blocked. Public repos only - GitHub refuses rulesets on private ones on a personal plan.
 
 Alerts are a separate `RepositoryVulnerabilityAlerts` resource rather than the `vulnerabilityAlerts` field on the repository, which the provider deprecates and will drop in its next major.
 

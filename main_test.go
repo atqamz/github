@@ -71,3 +71,40 @@ func TestArchivedRepoIgnoresEveryInput(t *testing.T) {
 		t.Errorf("checked %d archived resources, want 5", checked)
 	}
 }
+
+func TestPrivateAndSquashOnlyRows(t *testing.T) {
+	mocks := &recorder{}
+	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
+		for _, s := range []spec{{Name: "open"}, {Name: "closed", Private: true, SquashOnly: true}} {
+			if err := s.apply(ctx, false); err != nil {
+				return err
+			}
+		}
+		return nil
+	}, pulumi.WithMocks("github-config", "test", mocks))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]resource.PropertyMap{}
+	for _, r := range mocks.resources {
+		got[r.Name] = r.Inputs
+	}
+
+	for _, name := range []string{"open-default-branch", "open-dependabot-security-updates"} {
+		if _, ok := got[name]; !ok {
+			t.Errorf("%s is missing", name)
+		}
+	}
+	for _, name := range []string{"closed-default-branch", "closed-dependabot-security-updates"} {
+		if _, ok := got[name]; ok {
+			t.Errorf("private repo declares %s", name)
+		}
+	}
+	if !got["open"]["allowMergeCommit"].BoolValue() {
+		t.Error("open does not allow merge commits")
+	}
+	if got["closed"]["allowMergeCommit"].BoolValue() {
+		t.Error("squash-only repo allows merge commits")
+	}
+}

@@ -12,6 +12,7 @@ type spec struct {
 	Private     bool
 	NoIssues    bool
 	Archived    bool
+	SquashOnly  bool
 
 	// RequirePR additionally bars direct pushes to the default branch, so
 	// changes have to arrive as a squash-merged pull request.
@@ -102,7 +103,8 @@ var repos = []spec{
 		Name:        "nestora",
 		Description: "Mobile-first planner PWA for a couple's wedding, household and routines on Cloudflare Workers",
 		Homepage:    "https://nestora.atqamz.com",
-		RulesetID:   "24562556",
+		Private:     true,
+		SquashOnly:  true,
 	},
 	{
 		Name:        "zen-profile",
