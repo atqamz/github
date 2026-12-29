@@ -12,6 +12,7 @@ type spec struct {
 	Private     bool
 	NoIssues    bool
 	Archived    bool
+	SquashOnly  bool
 
 	// RequirePR additionally bars direct pushes to the default branch, so
 	// changes have to arrive as a squash-merged pull request.
@@ -45,14 +46,6 @@ var repos = []spec{
 		Homepage:    "https://atqamz.com",
 	},
 	{
-		Name:        "dotagents",
-		Description: "Model-agnostic operating config for AI coding agents (Claude Code, opencode): canonical AGENTS.md rules, skills, hooks",
-	},
-	{
-		Name:        "dotfiles",
-		Description: "Out-of-store dotfiles (Hyprland, caelestia, Zed, ...) live-symlinked from my NixOS config",
-	},
-	{
 		Name:        "github",
 		Description: "Personal GitHub repo config-as-code (Pulumi + Go)",
 	},
@@ -60,9 +53,6 @@ var repos = []spec{
 		Name:        "hawa",
 		Description: "Privacy-first period tracking app for Indonesian women",
 		Private:     true,
-	},
-	{
-		Name: "mitemiru",
 	},
 	{
 		Name:     "omanixy",
@@ -102,11 +92,7 @@ var repos = []spec{
 		Name:        "nestora",
 		Description: "Mobile-first planner PWA for a couple's wedding, household and routines on Cloudflare Workers",
 		Homepage:    "https://nestora.atqamz.com",
-		RulesetID:   "24562556",
-	},
-	{
-		Name:        "zen-profile",
-		Description: "Zen browser profile sync (age-encrypted session blobs)",
 		Private:     true,
+		SquashOnly:  true,
 	},
 }

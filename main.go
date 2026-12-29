@@ -50,7 +50,7 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 		HasWiki:     pulumi.Bool(false),
 		HasProjects: pulumi.Bool(false),
 
-		AllowMergeCommit:    pulumi.Bool(true),
+		AllowMergeCommit:    pulumi.Bool(!s.SquashOnly),
 		AllowSquashMerge:    pulumi.Bool(true),
 		AllowRebaseMerge:    pulumi.Bool(false),
 		AllowAutoMerge:      pulumi.Bool(true),
@@ -120,6 +120,10 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 		if err != nil {
 			return err
 		}
+	}
+
+	if s.Private {
+		return nil
 	}
 
 	rules := &github.RepositoryRulesetRulesArgs{
