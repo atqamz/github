@@ -22,12 +22,13 @@ func main() {
 	})
 }
 
-// apply declares one repository, its dependabot alert switch, and the ruleset
-// that keeps its default branch from being force-pushed or deleted. adopt
-// switches the repository, its alert switch and, where RulesetID is set, its
-// pre-existing ruleset from create to import, for the first run against a repo
-// that already exists. It is set per repo, from the comma-separated adopt
-// config, so a run does not re-import repos already in state.
+// apply declares one repository, its dependabot alert switch and, for a public
+// repository, the ruleset that keeps its default branch from being force-pushed
+// or deleted, plus any in Rulesets. adopt switches the repository, its alert
+// switch and each ruleset that carries an id from create to import, for the
+// first run against a repo that already exists. It is set per repo, from the
+// comma-separated adopt config, so a run does not re-import repos already in
+// state.
 func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 	visibility := "public"
 	if s.Private {
@@ -46,9 +47,10 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 		Topics:      pulumi.ToStringArray(s.Topics),
 		Visibility:  pulumi.String(visibility),
 
-		HasIssues:   pulumi.Bool(!s.NoIssues),
-		HasWiki:     pulumi.Bool(false),
-		HasProjects: pulumi.Bool(false),
+		HasIssues:      pulumi.Bool(!s.NoIssues),
+		HasDiscussions: pulumi.Bool(s.Discussions),
+		HasWiki:        pulumi.Bool(false),
+		HasProjects:    pulumi.Bool(false),
 
 		AllowMergeCommit:    pulumi.Bool(!s.SquashOnly),
 		AllowSquashMerge:    pulumi.Bool(true),
@@ -63,7 +65,7 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 		args.Archived = pulumi.Bool(true)
 		opts = append(opts, pulumi.IgnoreChanges([]string{
 			"name", "description", "homepageUrl", "topics", "visibility",
-			"hasIssues", "hasWiki", "hasProjects",
+			"hasIssues", "hasDiscussions", "hasWiki", "hasProjects",
 			"allowMergeCommit", "allowSquashMerge", "allowRebaseMerge", "allowAutoMerge", "allowUpdateBranch",
 			"deleteBranchOnMerge", "archiveOnDestroy", "archived",
 		}))
@@ -137,27 +139,39 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 		}
 	}
 
-	rulesetOpts := []pulumi.ResourceOption{pulumi.Parent(repo)}
-	if adopt && s.RulesetID != "" {
-		rulesetOpts = append(rulesetOpts, pulumi.Import(pulumi.ID(s.Name+":"+s.RulesetID)))
+	guard := ruleset{
+		Resource: "default-branch",
+		Name:     "main guard",
+		ID:       s.RulesetID,
+		Include:  append([]string{"~DEFAULT_BRANCH"}, s.ExtraGuardRefs...),
+		Rules:    rules,
 	}
+	for _, r := range append([]ruleset{guard}, s.Rulesets...) {
+		rulesetOpts := []pulumi.ResourceOption{pulumi.Parent(repo)}
+		if adopt && r.ID != "" {
+			rulesetOpts = append(rulesetOpts, pulumi.Import(pulumi.ID(s.Name+":"+r.ID)))
+		}
 
-	if s.Archived {
-		rulesetOpts = append(rulesetOpts, pulumi.IgnoreChanges([]string{"name", "repository", "target", "enforcement", "conditions", "rules"}))
-	}
+		if s.Archived {
+			rulesetOpts = append(rulesetOpts, pulumi.IgnoreChanges([]string{"name", "repository", "target", "enforcement", "conditions", "rules"}))
+		}
 
-	_, err = github.NewRepositoryRuleset(ctx, s.Name+"-default-branch", &github.RepositoryRulesetArgs{
-		Name:        pulumi.String("main guard"),
-		Repository:  repo.Name,
-		Target:      pulumi.String("branch"),
-		Enforcement: pulumi.String("active"),
-		Conditions: &github.RepositoryRulesetConditionsArgs{
-			RefName: &github.RepositoryRulesetConditionsRefNameArgs{
-				Includes: pulumi.StringArray{pulumi.String("~DEFAULT_BRANCH")},
-				Excludes: pulumi.StringArray{},
+		_, err = github.NewRepositoryRuleset(ctx, s.Name+"-"+r.Resource, &github.RepositoryRulesetArgs{
+			Name:        pulumi.String(r.Name),
+			Repository:  repo.Name,
+			Target:      pulumi.String("branch"),
+			Enforcement: pulumi.String("active"),
+			Conditions: &github.RepositoryRulesetConditionsArgs{
+				RefName: &github.RepositoryRulesetConditionsRefNameArgs{
+					Includes: pulumi.ToStringArray(r.Include),
+					Excludes: pulumi.StringArray{},
+				},
 			},
-		},
-		Rules: rules,
-	}, rulesetOpts...)
-	return err
+			Rules: r.Rules,
+		}, rulesetOpts...)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
