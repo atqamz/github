@@ -40,6 +40,11 @@ type spec struct {
 	// repo where dependabot's fetcher cannot work.
 	NoDependabotSecurityUpdates bool
 
+	NoMainGuard    bool
+	NoAutoMerge    bool
+	NoUpdateBranch bool
+	KeepBranches   bool
+
 	// RulesetID is the numeric id of a branch ruleset that already exists on
 	// GitHub. Set it so the adopt run takes that ruleset over instead of
 	// creating a second one alongside it.
@@ -155,5 +160,59 @@ var repos = []spec{
 		Homepage:    "https://nestora.atqamz.com",
 		Private:     true,
 		SquashOnly:  true,
+	},
+	{
+		Name:           "ainaani",
+		NoMainGuard:    true,
+		NoAutoMerge:    true,
+		NoUpdateBranch: true,
+		KeepBranches:   true,
+	},
+	{
+		Name:           "fdroid-repo",
+		Description:    "F-Droid repository for Hand's Android app",
+		NoMainGuard:    true,
+		NoAutoMerge:    true,
+		NoUpdateBranch: true,
+		KeepBranches:   true,
+	},
+	{
+		Name:           "gw",
+		Description:    "Profile-aware Google Workspace CLI for humans and agents.",
+		CanApprovePRs:  true,
+		NoMainGuard:    true,
+		NoAutoMerge:    true,
+		NoUpdateBranch: true,
+		KeepBranches:   true,
+	},
+	{
+		Name:           "homebrew-repo",
+		Description:    "Homebrew tap for Hand's hand CLI (brew install atqamz/repo/hand)",
+		NoMainGuard:    true,
+		NoAutoMerge:    true,
+		NoUpdateBranch: true,
+		KeepBranches:   true,
+	},
+	{
+		Name:           "isitopen",
+		SquashOnly:     true,
+		NoMainGuard:    true,
+		NoAutoMerge:    true,
+		NoUpdateBranch: true,
+	},
+	{
+		Name:           "sfx14-gpu",
+		Description:    "Power and D3cold control for the dGPU in the Acer Swift X 14 (SFX14-72G)",
+		NoMainGuard:    true,
+		NoAutoMerge:    true,
+		NoUpdateBranch: true,
+		KeepBranches:   true,
+	},
+	{
+		Name:           "unity-ci-cd",
+		NoMainGuard:    true,
+		NoAutoMerge:    true,
+		NoUpdateBranch: true,
+		KeepBranches:   true,
 	},
 }
