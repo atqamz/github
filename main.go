@@ -55,9 +55,9 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 		AllowMergeCommit:    pulumi.Bool(!s.SquashOnly),
 		AllowSquashMerge:    pulumi.Bool(true),
 		AllowRebaseMerge:    pulumi.Bool(false),
-		AllowAutoMerge:      pulumi.Bool(true),
-		AllowUpdateBranch:   pulumi.Bool(true),
-		DeleteBranchOnMerge: pulumi.Bool(true),
+		AllowAutoMerge:      pulumi.Bool(!s.NoAutoMerge),
+		AllowUpdateBranch:   pulumi.Bool(!s.NoUpdateBranch),
+		DeleteBranchOnMerge: pulumi.Bool(!s.KeepBranches),
 
 		ArchiveOnDestroy: pulumi.Bool(true),
 	}
@@ -146,7 +146,11 @@ func (s spec) apply(ctx *pulumi.Context, adopt bool) error {
 		Include:  append([]string{"~DEFAULT_BRANCH"}, s.ExtraGuardRefs...),
 		Rules:    rules,
 	}
-	for _, r := range append([]ruleset{guard}, s.Rulesets...) {
+	rulesets := append([]ruleset{guard}, s.Rulesets...)
+	if s.NoMainGuard {
+		rulesets = s.Rulesets
+	}
+	for _, r := range rulesets {
 		rulesetOpts := []pulumi.ResourceOption{pulumi.Parent(repo)}
 		if adopt && r.ID != "" {
 			rulesetOpts = append(rulesetOpts, pulumi.Import(pulumi.ID(s.Name+":"+r.ID)))

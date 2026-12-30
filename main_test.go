@@ -109,6 +109,31 @@ func TestPrivateAndSquashOnlyRows(t *testing.T) {
 	}
 }
 
+func TestKeptSettingsRow(t *testing.T) {
+	mocks := &recorder{}
+	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
+		s := spec{Name: "kept", NoMainGuard: true, NoAutoMerge: true, NoUpdateBranch: true, KeepBranches: true}
+		return s.apply(ctx, false)
+	}, pulumi.WithMocks("github-config", "test", mocks))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]resource.PropertyMap{}
+	for _, r := range mocks.resources {
+		got[r.Name] = r.Inputs
+	}
+
+	if _, ok := got["kept-default-branch"]; ok {
+		t.Error("kept declares a main guard")
+	}
+	for _, key := range []resource.PropertyKey{"allowAutoMerge", "allowUpdateBranch", "deleteBranchOnMerge"} {
+		if got["kept"][key].BoolValue() {
+			t.Errorf("kept turns %s on", key)
+		}
+	}
+}
+
 func TestHandDeclaresEveryRuleset(t *testing.T) {
 	mocks := &recorder{}
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {

@@ -31,9 +31,9 @@ Every managed repo gets:
 | `allow_squash_merge` | true | for branches whose intermediate commits are noise |
 | `allow_merge_commit` | true | the default merge strategy, off where `SquashOnly` is set |
 | `has_discussions` | false | on only where `Discussions` is set |
-| `allow_auto_merge` | true | needed by the dependabot auto-merge workflow in `atqamz/universe` |
-| `allow_update_branch` | true | lets a stale dependabot PR be brought forward without a local checkout |
-| `delete_branch_on_merge` | true | no stale branch pile-up |
+| `allow_auto_merge` | true | needed by the dependabot auto-merge workflow in `atqamz/universe`; off where `NoAutoMerge` is set |
+| `allow_update_branch` | true | lets a stale dependabot PR be brought forward without a local checkout; off where `NoUpdateBranch` is set |
+| `delete_branch_on_merge` | true | no stale branch pile-up; off where `KeepBranches` is set |
 | `has_wiki` | false | 13 repos had one enabled and empty |
 | `has_projects` | false | unused |
 | `archive_on_destroy` | true | removing a row archives the repo, it does not delete it |
@@ -43,7 +43,9 @@ Plus, as separate resources:
 - vulnerability alerts on
 - `default_workflow_permissions: read` and `can_approve_pull_request_reviews: false`, so a workflow with no `permissions:` block of its own gets read-only. `hand` overrides the approve flag via `CanApprovePRs`, because `release-please-action` opens pull requests and cannot work without it.
 - dependabot security updates on, except where `NoDependabotSecurityUpdates` says otherwise (`universe`; see its AGENTS.md for why its npm fetcher cannot work). Public repos only - private ones report the feature as unavailable on a personal plan.
-- a `main guard` branch ruleset on `~DEFAULT_BRANCH` with `deletion` and `non_fast_forward` blocked. Public repos only - GitHub refuses rulesets on private ones on a personal plan.
+- a `main guard` branch ruleset on `~DEFAULT_BRANCH` with `deletion` and `non_fast_forward` blocked. Public repos only - GitHub refuses rulesets on private ones on a personal plan - and not where `NoMainGuard` is set.
+
+`NoAutoMerge`, `NoUpdateBranch`, `KeepBranches` and `NoMainGuard` hold a repository at the settings it had when it came into the table. Removing them puts it on the baseline.
 
 Alerts are a separate `RepositoryVulnerabilityAlerts` resource rather than the `vulnerabilityAlerts` field on the repository, which the provider deprecates and will drop in its next major.
 
@@ -88,7 +90,7 @@ That is a silent expiry, which is the failure mode worth wiring a timer against 
 
 Note what this does and does not buy: a public repo on GitHub can always be forked, so an outside PR can always be *opened* once the limit lapses. What stops one landing is that nobody else has write access and the ruleset governs the default branch. The interaction limit is the layer that stops it being opened at all.
 
-**Rule types the provider does not model** - `hand`'s `main guard` carries a `code_coverage` rule that the Go SDK has no field for. A run that does not change that ruleset leaves it alone. An update sends the whole rule list without it, so check a preview for a diff on that ruleset, and check the rule on GitHub after any `up` that changes it.
+**Rule types the provider does not model** - `hand`'s `main guard` carries a `code_coverage` rule that the Go SDK has no field for. A run that does not change that ruleset leaves it alone. An update sends the whole rule list without it, so check a preview for a diff on that ruleset, and check the rule on GitHub after any `up` that changes it. An update of either of `hand`'s pull request rules would also drop `require_extra_approval_for_unattributed_changes`, which the SDK has no field for either.
 
 ## Usage
 
