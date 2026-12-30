@@ -1,5 +1,18 @@
 package main
 
+import (
+	"github.com/pulumi/pulumi-github/sdk/v6/go/github"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+type ruleset struct {
+	Resource string
+	Name     string
+	ID       string
+	Include  []string
+	Rules    *github.RepositoryRulesetRulesArgs
+}
+
 // spec is one managed repository. Everything the baseline in apply() already
 // sets is deliberately absent here, so a row carries only what is unique to
 // that repo. Zero values mean: public, issue tracker on, no homepage, no
@@ -13,6 +26,7 @@ type spec struct {
 	NoIssues    bool
 	Archived    bool
 	SquashOnly  bool
+	Discussions bool
 
 	// RequirePR additionally bars direct pushes to the default branch, so
 	// changes have to arrive as a squash-merged pull request.
@@ -30,6 +44,9 @@ type spec struct {
 	// GitHub. Set it so the adopt run takes that ruleset over instead of
 	// creating a second one alongside it.
 	RulesetID string
+
+	ExtraGuardRefs []string
+	Rulesets       []ruleset
 }
 
 var repos = []spec{
@@ -41,9 +58,10 @@ var repos = []spec{
 		NoIssues:    true,
 	},
 	{
-		Name:        "atqamz.github.io",
+		Name:        "atqamz_pub",
 		Description: "personal dump",
 		Homepage:    "https://atqamz.com",
+		RulesetID:   "20353915",
 	},
 	{
 		Name:        "github",
@@ -68,19 +86,62 @@ var repos = []spec{
 		Private:     true,
 	},
 	{
-		Name:          "secondhand",
-		Description:   "Talk to one agent. Ship with a crew. CLI: hand",
-		RequirePR:     true,
-		CanApprovePRs: true,
-		RulesetID:     "19698130",
+		Name:           "hand",
+		Description:    "Things getting out of hand? You may need second `hand`.",
+		Topics:         []string{"agent-orchestration", "android", "claude-code", "codex", "coding-agents", "git-worktree", "opencode", "parallel-agents"},
+		SquashOnly:     true,
+		Discussions:    true,
+		RequirePR:      true,
+		CanApprovePRs:  true,
+		RulesetID:      "19698130",
+		ExtraGuardRefs: []string{"refs/heads/main"},
+		Rulesets: []ruleset{
+			{
+				Resource: "media-branch",
+				Name:     "media branch append-only",
+				ID:       "27163025",
+				Include:  []string{"refs/heads/blob"},
+				Rules: &github.RepositoryRulesetRulesArgs{
+					Deletion:       pulumi.Bool(true),
+					NonFastForward: pulumi.Bool(true),
+				},
+			},
+			{
+				Resource: "next-merge-gate",
+				Name:     "next merge gate",
+				ID:       "24031211",
+				Include:  []string{"~DEFAULT_BRANCH"},
+				Rules: &github.RepositoryRulesetRulesArgs{
+					PullRequest: &github.RepositoryRulesetRulesPullRequestArgs{
+						RequiredApprovingReviewCount:   pulumi.Int(0),
+						RequiredReviewThreadResolution: pulumi.Bool(true),
+						AllowedMergeMethods:            pulumi.StringArray{pulumi.String("squash")},
+					},
+					RequiredStatusChecks: &github.RepositoryRulesetRulesRequiredStatusChecksArgs{
+						RequiredChecks: github.RepositoryRulesetRulesRequiredStatusChecksRequiredCheckArray{
+							&github.RepositoryRulesetRulesRequiredStatusChecksRequiredCheckArgs{
+								Context:       pulumi.String("[CI] Gate"),
+								IntegrationId: pulumi.Int(15368),
+							},
+							&github.RepositoryRulesetRulesRequiredStatusChecksRequiredCheckArgs{
+								Context:       pulumi.String("[Android] Gate"),
+								IntegrationId: pulumi.Int(15368),
+							},
+						},
+					},
+				},
+			},
+		},
 	},
 	{
-		Name:        "secondpeer",
-		Description: "You code. It watches, remembers, and helps. CLI: peer",
+		Name:        "peer",
+		Description: "You code. `peer` keeps up.",
+		RulesetID:   "20353917",
 	},
 	{
 		Name:                        "universe",
-		Description:                 "Personal NixOS flake: Hyprland + caelestia desktop across two laptops, with home-manager, sops-nix, and disko",
+		Description:                 "My universe",
+		SquashOnly:                  true,
 		NoDependabotSecurityUpdates: true,
 	},
 	{

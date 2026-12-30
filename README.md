@@ -30,6 +30,7 @@ Every managed repo gets:
 | `allow_rebase_merge` | false | rebase merges rewrite committer dates and break signature chains |
 | `allow_squash_merge` | true | for branches whose intermediate commits are noise |
 | `allow_merge_commit` | true | the default merge strategy, off where `SquashOnly` is set |
+| `has_discussions` | false | on only where `Discussions` is set |
 | `allow_auto_merge` | true | needed by the dependabot auto-merge workflow in `atqamz/universe` |
 | `allow_update_branch` | true | lets a stale dependabot PR be brought forward without a local checkout |
 | `delete_branch_on_merge` | true | no stale branch pile-up |
@@ -40,7 +41,7 @@ Every managed repo gets:
 Plus, as separate resources:
 
 - vulnerability alerts on
-- `default_workflow_permissions: read` and `can_approve_pull_request_reviews: false`, so a workflow with no `permissions:` block of its own gets read-only. `secondhand` overrides the approve flag via `CanApprovePRs`, because `release-please-action` opens pull requests and cannot work without it.
+- `default_workflow_permissions: read` and `can_approve_pull_request_reviews: false`, so a workflow with no `permissions:` block of its own gets read-only. `hand` overrides the approve flag via `CanApprovePRs`, because `release-please-action` opens pull requests and cannot work without it.
 - dependabot security updates on, except where `NoDependabotSecurityUpdates` says otherwise (`universe`; see its AGENTS.md for why its npm fetcher cannot work). Public repos only - private ones report the feature as unavailable on a personal plan.
 - a `main guard` branch ruleset on `~DEFAULT_BRANCH` with `deletion` and `non_fast_forward` blocked. Public repos only - GitHub refuses rulesets on private ones on a personal plan.
 
@@ -48,13 +49,15 @@ Alerts are a separate `RepositoryVulnerabilityAlerts` resource rather than the `
 
 `~DEFAULT_BRANCH` rather than a literal branch name, so the five repos still on `master` are covered today and stay covered after they are renamed.
 
-`RequirePR` additionally bars direct pushes, so changes have to arrive as a squash-merged PR. Only `secondhand` sets it, matching the rule it already had.
+`RequirePR` additionally bars direct pushes, so changes have to arrive as a squash-merged PR. Only `hand` sets it, matching the rule it already had.
+
+`hand` also guards `refs/heads/main` by name (`ExtraGuardRefs`) and declares two more rulesets in `Rulesets`: `media branch append-only` on `blob`, and `next merge gate`, which asks for resolved review threads and two passing checks.
 
 ### Deliberately not managed
 
-**`required_status_checks`** - it deadlocks direct pushes to the default branch, since a commit cannot have a passing check before it exists on the remote, and `atqamz/universe`'s package updater pushes straight to `main` on green.
+**`required_status_checks`** in the baseline - it deadlocks direct pushes to the default branch, since a commit cannot have a passing check before it exists on the remote, and `atqamz/universe`'s package updater pushes straight to `main` on green. Only `hand`, which already bars direct pushes, declares it.
 
-**`required_signatures`** - tempting given the sign-always rule, but it would break two automations that commit unsigned by design: universe's package updater (`nix-update --commit` under a bot identity) and `zen-profile-sync` (`-c commit.gpgsign=false`, so its snapshots stay off the contribution graph).
+**`required_signatures`** - tempting given the sign-always rule, but it would break universe's package updater, which commits unsigned by design (`nix-update --commit` under a bot identity).
 
 **Labels** - dependabot creates `dependencies`, `nix` and `github_actions` on its own, so declaring the label set here would fight it on every alert.
 
@@ -85,7 +88,7 @@ That is a silent expiry, which is the failure mode worth wiring a timer against 
 
 Note what this does and does not buy: a public repo on GitHub can always be forked, so an outside PR can always be *opened* once the limit lapses. What stops one landing is that nobody else has write access and the ruleset governs the default branch. The interaction limit is the layer that stops it being opened at all.
 
-**Rule types the provider does not model** - `secondhand` carries a `code_coverage` rule that the Go SDK has no field for. The provider leaves unmodelled rule types in place rather than stripping them, so it survives a run untouched. Do not assume that holds for every rule type; check a preview diff before trusting it.
+**Rule types the provider does not model** - `hand`'s `main guard` carries a `code_coverage` rule that the Go SDK has no field for. A run that does not change that ruleset leaves it alone. An update sends the whole rule list without it, so check a preview for a diff on that ruleset, and check the rule on GitHub after any `up` that changes it.
 
 ## Usage
 

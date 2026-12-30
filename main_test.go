@@ -108,3 +108,38 @@ func TestPrivateAndSquashOnlyRows(t *testing.T) {
 		t.Error("squash-only repo allows merge commits")
 	}
 }
+
+func TestHandDeclaresEveryRuleset(t *testing.T) {
+	mocks := &recorder{}
+	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
+		for _, s := range repos {
+			if s.Name == "hand" {
+				return s.apply(ctx, false)
+			}
+		}
+		return nil
+	}, pulumi.WithMocks("github-config", "test", mocks))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]resource.PropertyMap{}
+	for _, r := range mocks.resources {
+		got[r.Name] = r.Inputs
+	}
+
+	for name, refs := range map[string]int{"hand-default-branch": 2, "hand-media-branch": 1, "hand-next-merge-gate": 1} {
+		inputs, ok := got[name]
+		if !ok {
+			t.Errorf("%s is missing", name)
+			continue
+		}
+		include := inputs["conditions"].ObjectValue()["refName"].ObjectValue()["includes"].ArrayValue()
+		if len(include) != refs {
+			t.Errorf("%s includes %d refs, want %d", name, len(include), refs)
+		}
+	}
+	if !got["hand"]["hasDiscussions"].BoolValue() {
+		t.Error("hand has discussions off")
+	}
+}
