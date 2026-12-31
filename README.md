@@ -77,7 +77,7 @@ gh api -X PATCH repos/atqamz/<repo> --input - <<'EOF'
 EOF
 ```
 
-The five private repos report it unavailable - it needs Advanced Security, which a personal plan does not include.
+The four private repos report it unavailable - it needs Advanced Security, which a personal plan does not include.
 
 **Interaction limits** - also absent from the provider, and applied by hand to the config and profile repos so only collaborators can open issues and pull requests:
 
