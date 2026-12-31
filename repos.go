@@ -73,11 +73,6 @@ var repos = []spec{
 		Description: "Personal GitHub repo config-as-code (Pulumi + Go)",
 	},
 	{
-		Name:        "hawa",
-		Description: "Privacy-first period tracking app for Indonesian women",
-		Private:     true,
-	},
-	{
 		Name:     "omanixy",
 		Archived: true,
 	},
